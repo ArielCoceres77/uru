@@ -71,7 +71,7 @@ body.molde:not(.calibra) #bVolver{display:block}
 </div>
 
 <dialog id="dMolde"><h2>Uru en el molde</h2>
-  <p>Tocá la carita para hablar o terminar. Dejá el dedo apoyado un segundo para volver a este menú.</p>
+  <p>Al entrar en este modo, la charla se abre sola. Tocá la carita para terminar o volver a hablar. Dejá el dedo apoyado un segundo para volver a este menú.</p>
   <div class="fila"><button id="mHablar" class="principal">Hablar</button><button id="mCalibra">Ajustar a la ventana</button><button id="mAgenda">Agenda</button><button id="mAjustes">Ajustes</button><button id="mSalir">Menú principal</button><button id="mCerrar">Cerrar</button></div>
 </dialog>
 
@@ -426,15 +426,17 @@ let wl;async function despierta(){try{if(!wl||wl.released)wl=await navigator.wak
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')despierta()});
 
 /* ---------- Modos y controles ---------- */
-async function entrarMolde(){est.molde=true;document.body.classList.add('molde');guarda('molde',true);try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation?.lock?.('portrait')}catch{}despierta();if(!lee('calibrada',false))calibrar(true)}
-function salirMolde(){est.molde=false;calibrar(false);document.body.classList.remove('molde');guarda('molde',false);try{if(document.fullscreenElement)document.exitFullscreen()}catch{}}
+async function entrarMolde(){est.molde=true;document.body.classList.add('molde');guarda('molde',true);try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation?.lock?.('portrait')}catch{}despierta();if(lee('calibrada',false))charlaSola();else{charlaAlListo=true;calibrar(true)}}
+// Al entrar al molde, la charla se abre sola (la primera vez, después de ajustar la ventana)
+let charlaAlListo=false;function charlaSola(){charlaAlListo=false;if(est.molde&&!est.conv&&!arrancando)hablar()}
+function salirMolde(){est.molde=false;charlaAlListo=false;calibrar(false);document.body.classList.remove('molde');guarda('molde',false);try{if(document.fullscreenElement)document.exitFullscreen()}catch{}}
 function calibrar(on){est.calibra=on;document.body.classList.toggle('calibra',on);if(on){$('rEsc').value=cal.esc;$('rOjo').value=cal.ojo}}
 $('bMolde').onclick=entrarMolde;$('hablar').onclick=hablar;
 $('bAgenda').onclick=$('mAgenda').onclick=()=>{$('dMolde').close();pinta();$('dAgenda').showModal()};
 $('bAjustes').onclick=$('mAjustes').onclick=()=>{$('dMolde').close();$('cod').value=agente;pintaVib();$('dAjustes').showModal()};
 $('mHablar').onclick=()=>{$('dMolde').close();hablar()};$('mCalibra').onclick=()=>{$('dMolde').close();calibrar(true)};$('mSalir').onclick=()=>{$('dMolde').close();salirMolde()};$('mCerrar').onclick=()=>$('dMolde').close();
 $('bVolver').onclick=$('bVolver2').onclick=salirMolde;
-$('bListo').onclick=()=>{guarda('cal',cal);guarda('calibrada',true);calibrar(false)};
+$('bListo').onclick=()=>{guarda('cal',cal);guarda('calibrada',true);calibrar(false);if(charlaAlListo)charlaSola()};
 $('bCentrar').onclick=()=>{Object.assign(cal,{x:0,y:0,esc:1,ojo:.13});calibrar(true)};
 $('rEsc').oninput=e=>cal.esc=+e.target.value;$('rOjo').oninput=e=>cal.ojo=+e.target.value;
 document.querySelectorAll('[data-cierra]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
