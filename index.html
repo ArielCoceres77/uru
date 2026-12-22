@@ -83,7 +83,7 @@ body.molde:not(.calibra) #bVolver{display:block}
 
 <dialog id="dAjustes"><h2>Ajustes</h2>
   <label>Vibración al hablar</label>
-  <div class="seg" id="sVib"><button data-v="0">Nada</button><button data-v="1">Suave</button><button data-v="2">Media</button><button data-v="3">Fuerte</button></div>
+  <div class="seg" id="sVib"><button data-v="0">Nada</button><button data-v="1">Suave</button><button data-v="2">Media</button><button data-v="3">Fuerte</button><button data-v="4">Máxima</button></div>
   <label for="cod">Código privado de Uru</label><input type="text" id="cod" placeholder="agent_…" autocomplete="off" spellcheck="false">
   <p style="font-size:14px;color:#ffd98a">Queda guardado solo en este dispositivo. Sin el código, nadie puede hablar con Uru.</p>
   <div class="fila"><button id="bProbar">Probar sin conexión</button><button id="bBailar">Bailar</button><button id="bGuardaCod" class="principal">Guardar</button></div>
@@ -105,7 +105,7 @@ let agente=lee('agente','');
    v=0 es el borde de arriba de la pieza 1. El celular queda 4 mm más abajo y la pantalla 4,6 mm más. */
 const MM={escala:.094,cx:787,cy:430,arriba:8.6,altoPantalla:160};
 const cal=Object.assign({x:0,y:0,esc:1,ojo:.13},lee('cal',{}));
-const est={molde:false,calibra:false,modo:'inactivo',vib:lee('vib',2),conv:null,
+const est={molde:false,calibra:false,modo:'inactivo',vib:lee('vib2',4),conv:null,
   mira:[0,0],miraMeta:[0,0],apertura:.5,parpado:0,pico:0,gira:0,rueda:0,sube:0,ceja:0,ojo:.05,baile:0,ultimo:performance.now(),toque:0};
 
 /* ---------- Dibujo: la propia ilustración, deformada en la placa de video ---------- */
@@ -265,11 +265,11 @@ function anima(ahoraMs){
   vibrar(ahoraMs);
 }
 /* Vibración: acompaña las sílabas, y hace bailar al molde */
-const PULSO=[0,16,34,62];
+const PULSO=[0,45,95,150,340],CADA=[0,190,200,215,300];   // el celular no regula la fuerza: pulsos más largos y seguidos se sienten más fuertes
 function vibrar(ms){
   if(!est.vib||!navigator.vibrate)return;
-  if(est.baile>0){if(ms-ultVib>260){navigator.vibrate(150);ultVib=ms}return}
-  if(est.modo==='habla'&&voz>.34&&ms-ultVib>190){navigator.vibrate(Math.round(PULSO[est.vib]*(.7+voz*.6)));ultVib=ms}
+  if(est.baile>0){if(ms-ultVib>260){navigator.vibrate([0,110,150,190,225][est.vib]);ultVib=ms}return}
+  if(est.modo==='habla'&&voz>(est.vib>2?.16:.28)&&ms-ultVib>CADA[est.vib]){navigator.vibrate(Math.round(PULSO[est.vib]*(est.vib>3?1:.75+voz*.5)));ultVib=ms}
 }
 function bailar(seg=5){est.baile=seg;est.ultimo=performance.now()}
 
@@ -418,7 +418,7 @@ document.querySelectorAll('[data-cierra]').forEach(b=>b.onclick=()=>b.closest('d
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
 $('aGuardar').onclick=()=>{const t=$('aTexto').value.trim(),f=$('aFecha').value;if(!t)return $('aTexto').focus();agrega(f?{t:'r',texto:t,fecha:new Date(f).getTime()}:{t:'n',texto:t,creado:Date.now()});$('aTexto').value='';$('aFecha').value=''};
 function pintaVib(){for(const b of $('sVib').children)b.setAttribute('aria-pressed',+b.dataset.v===est.vib)}
-$('sVib').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;est.vib=+v;guarda('vib',est.vib);pintaVib();if(est.vib&&navigator.vibrate)navigator.vibrate(PULSO[est.vib]*3)};
+$('sVib').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;est.vib=+v;guarda('vib2',est.vib);pintaVib();if(est.vib&&navigator.vibrate)navigator.vibrate(est.vib>3?900:[PULSO[est.vib],60,PULSO[est.vib],60,PULSO[est.vib]])};
 $('bGuardaCod').onclick=()=>{const v=($('cod').value.match(/agent_[a-z0-9]+/i)||[''])[0];agente=v;guarda('agente',v);$('dAjustes').close();decir(v?'Listo. Ya podés hablar conmigo.':'Sin código no puedo conversar.')};
 $('bProbar').onclick=()=>{$('dAjustes').close();hablaLocal('Hola, Ariel. Soy Uru, la lechucita vizcachera de tu escritorio. Así muevo los ojos y el pico cuando te hablo.')};
 $('bBailar').onclick=()=>{$('dAjustes').close();bailar()};
