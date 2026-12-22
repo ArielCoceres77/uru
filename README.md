@@ -5,6 +5,9 @@ Asistente de escritorio de Ariel Cóceres. Una sola página con dos modos:
 - **Cuerpo completo:** la lechucita entera, animada.
 - **Modo molde:** solo la cara, en tamaño real, para que asome por la ventana del cuerpo de cartulina.
 
+## Movimientos
+Uru baila, vuela, corre, camina, se ríe y llora cuando se lo piden. El celular vibra solo en esos momentos, nunca al hablar. La intensidad se elige en Ajustes.
+
 ## Pronóstico del tiempo
 Uru consulta el tiempo cuando se lo preguntan: El Colorado, Formosa capital, Pirané, Villa Escolar y cualquier otra localidad argentina. Datos de [Open-Meteo](https://open-meteo.com) (CC BY 4.0) y, si no responde, de [MET Norway](https://api.met.no). No necesita clave.
 

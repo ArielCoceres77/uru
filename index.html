@@ -12,6 +12,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--noche);color:var(--crema);font-family:"Trebuchet MS","Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 #ojo{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none}
+#lagrimas{position:fixed;inset:0;pointer-events:none;overflow:hidden}#lagrimas i{position:absolute;border-radius:0 50% 50% 50%;background:radial-gradient(circle at 65% 65%,#fff 0 12%,#bfe6ff 30%,#5fb2e8 75%,#3d8fcb);box-shadow:0 0 3px #1d4a6e88}
 #mascara{position:fixed;left:0;top:0;pointer-events:none;display:none}
 body.molde #mascara{display:block}
 body.molde{background:#000}
@@ -48,6 +49,7 @@ body.molde:not(.calibra) #bVolver{display:block}
 </head>
 <body>
 <canvas id="ojo" aria-label="Uru, una lechucita vizcachera animada"></canvas>
+<div id="lagrimas" aria-hidden="true"></div>
 <svg id="mascara" aria-hidden="true"><path id="tapa" fill="#000" fill-rule="evenodd"/><path id="borde" fill="none" stroke="#ff4d3a" stroke-width="2" style="display:none"/></svg>
 <div id="nombre" class="solo-cuerpo">Uru</div>
 <div id="estado" class="solo-cuerpo" role="status">Descansando</div>
@@ -82,11 +84,13 @@ body.molde:not(.calibra) #bVolver{display:block}
 </dialog>
 
 <dialog id="dAjustes"><h2>Ajustes</h2>
-  <label>Vibración al hablar</label>
+  <label>Vibración al moverse, reír o llorar</label>
   <div class="seg" id="sVib"><button data-v="0">Nada</button><button data-v="1">Suave</button><button data-v="2">Media</button><button data-v="3">Fuerte</button><button data-v="4">Máxima</button></div>
+  <label>Probar movimientos</label>
+  <div class="seg" id="sMov" style="display:grid;grid-template-columns:repeat(3,1fr)"><button data-m="bailar">Bailar</button><button data-m="volar">Volar</button><button data-m="correr">Correr</button><button data-m="caminar">Caminar</button><button data-m="reir">Reír</button><button data-m="llorar">Llorar</button></div>
   <label for="cod">Código privado de Uru</label><input type="text" id="cod" placeholder="agent_…" autocomplete="off" spellcheck="false">
   <p style="font-size:14px;color:#ffd98a">Queda guardado solo en este dispositivo. Sin el código, nadie puede hablar con Uru.</p>
-  <div class="fila"><button id="bProbar">Probar sin conexión</button><button id="bBailar">Bailar</button><button id="bGuardaCod" class="principal">Guardar</button></div>
+  <div class="fila"><button id="bProbar">Probar sin conexión</button><button id="bGuardaCod" class="principal">Guardar</button></div>
 </dialog>
 
 <script>
@@ -106,7 +110,7 @@ let agente=lee('agente','');
 const MM={escala:.094,cx:787,cy:430,arriba:8.6,altoPantalla:160};
 const cal=Object.assign({x:0,y:0,esc:1,ojo:.13},lee('cal',{}));
 const est={molde:false,calibra:false,modo:'inactivo',vib:lee('vib2',4),conv:null,
-  mira:[0,0],miraMeta:[0,0],apertura:.5,parpado:0,pico:0,gira:0,rueda:0,sube:0,ceja:0,ojo:.05,baile:0,ultimo:performance.now(),toque:0};
+  mira:[0,0],miraMeta:[0,0],apertura:.5,parpado:0,pico:0,gira:0,rueda:0,sube:0,ceja:0,ojo:.05,ultimo:performance.now(),toque:0};
 
 /* ---------- Dibujo: la propia ilustración, deformada en la placa de video ---------- */
 const cv=$('ojo'),gl=cv.getContext('webgl',{antialias:false,alpha:false,preserveDrawingBuffer:false});
@@ -247,31 +251,49 @@ function anima(ahoraMs){
   const f=sua(22,dt);est.mira[0]=lerp(est.mira[0],est.miraMeta[0],f);est.mira[1]=lerp(est.mira[1],est.miraMeta[1],f);
   // cabeza
   if(t>prox.cabeza){const r=esc?1:.55;cabeza=[est.miraMeta[0]*.9+(Math.random()-.5)*30*r,(Math.random()-.5)*20*r,(Math.random()<.45?(Math.random()<.5?-1:1)*(.07+Math.random()*.10):(Math.random()-.5)*.05)*(esc?1.15:hab?.8:.6)];prox.cabeza=t+(hab?1+Math.random()*1.6:2+Math.random()*3.5);}
-  const lim=est.molde?.42:1,c=sua(hab?4.5:3,dt);let gy=cabeza[0],gp=cabeza[1],gr=cabeza[2],su=0;
+  const lim=est.molde?(acto?.6:.42):1,c=sua(hab?4.5:3,dt);let gy=cabeza[0],gp=cabeza[1],gr=cabeza[2],su=0;
   // boca
   const nivel=nivelVoz(t);voz=lerp(voz,nivel,sua(nivel>voz?38:20,dt));est.pico=Math.min(1,voz);
   if(hab){gp+=Math.sin(t*5.1)*4-voz*13;su+=voz*7;}
-  if(est.baile>0){est.baile-=dt;const b=t*Math.PI*2*1.9;gr=Math.sin(b)*.17;su=Math.abs(Math.sin(b))*20;gy=Math.sin(b)*34;est.miraMeta=[Math.sin(b)*18,0];}
-  est.gira=lerp(est.gira,gy*lim,est.baile>0?.35:c);est.cab=lerp(est.cab||0,gp*lim,c);est.rueda=lerp(est.rueda,gr*(est.molde?.38:1),est.baile>0?.35:c);est.sube=lerp(est.sube,su*lim,sua(16,dt));
-  const apM=est.baile>0?1.35:est.susto>performance.now()?1.9:hab?1.12+voz*.25:esc?1.42:con?1.3:est.calibra?1.2:dorm?(performance.now()-est.ultimo>120000?.38:.82):1;
-  est.apertura=lerp(est.apertura,apM,sua(9,dt));est.ceja=lerp(est.ceja,hab?.25+voz*.8:esc?.75:est.baile>0?1:dorm?-.15:.2,sua(8,dt));
+  let ac=null;
+  if(acto){acto.t+=dt;if(acto.t>acto.dura)acto=null;else{const u=acto.t,f=Math.min(1,u/.35,(acto.dura-u)/.45);ac=ACTOS[acto.tipo].hace(u);ac.f=f;gy=ac.gy||0;gp=(ac.gp||0);gr=ac.gr||0;su=ac.su||0;est.miraMeta=ac.mira||[0,0];if(ac.pico)est.pico=Math.max(est.pico,ac.pico*f)}}
+  est.gira=lerp(est.gira,gy*lim,ac?.35:c);est.cab=lerp(est.cab||0,gp*lim,c);est.rueda=lerp(est.rueda,gr*(est.molde?.38:1),ac?.35:c);est.sube=lerp(est.sube,su*lim,sua(16,dt));
+  const apM=ac?ac.ap||1.2:est.susto>performance.now()?1.9:hab?1.12+voz*.25:esc?1.42:con?1.3:est.calibra?1.2:dorm?(performance.now()-est.ultimo>120000?.38:.82):1;
+  est.apertura=lerp(est.apertura,apM,sua(9,dt));est.ceja=lerp(est.ceja,ac?ac.ceja??.6:hab?.25+voz*.8:esc?.75:dorm?-.15:.2,sua(8,dt));
   est.ojo=lerp(est.ojo,est.molde?cal.ojo:.07,sua(6,dt));
   encuadre();
+  if(ac&&!est.molde){const z=1+(ac.zoom??.05)*ac.f,W=innerWidth,H=innerHeight;enc={...enc,k:enc.k*z,ox:W/2+(enc.ox-W/2)*z+(ac.cx||0)*ac.f*enc.k,oy:H/2+(enc.oy-H/2)*z+(ac.cy||0)*ac.f*enc.k}}
+  if(ac?.llora)llorar(ac.f);
   const d=enc.dpr;gl.uniform2f(U.R,cv.width,cv.height);gl.uniform2f(U.O,enc.ox*d,enc.oy*d);gl.uniform1f(U.K,enc.k*d);
   gl.uniform1f(U.ojoZ,est.ojo);gl.uniform1f(U.jaw,est.pico);gl.uniform1f(U.ceja,est.ceja);gl.uniform1f(U.yaw,est.gira);gl.uniform1f(U.pitch,est.cab);gl.uniform1f(U.roll,est.rueda);gl.uniform1f(U.sube,est.sube);
-  gl.uniform1f(U.breath,Math.sin(t*1.7));gl.uniform1f(U.ala,Math.sin(t*1.7+.6)*.35+(est.baile>0?Math.sin(t*24)*2.2:0)+(hab?Math.sin(t*3.3)*.5:0));
+  gl.uniform1f(U.breath,Math.sin(t*1.7));gl.uniform1f(U.ala,Math.sin(t*1.7+.6)*.35+(ac?.ala||0)*(ac?.f||0)+(hab?Math.sin(t*3.3)*.5:0));
   gl.uniform1f(U.ap1,est.apertura*par);gl.uniform1f(U.ap2,est.apertura*(guino?1:par));gl.uniform2f(U.mira,est.mira[0],est.mira[1]);
   gl.drawArrays(gl.TRIANGLES,0,3);
   vibrar(ahoraMs);
 }
-/* Vibración: acompaña las sílabas, y hace bailar al molde */
-const PULSO=[0,45,95,150,340],CADA=[0,190,200,215,300];   // el celular no regula la fuerza: pulsos más largos y seguidos se sienten más fuertes
+/* ---------- Movimientos y emociones. Solo acá vibra el celular: nunca al hablar ---------- */
+const S=Math.sin,TAU=Math.PI*2;
+const ACTOS={
+  bailar:{dura:6,vib:[190,265],hace:u=>{const b=u*TAU*1.9;return{gr:S(b)*.17,su:Math.abs(S(b))*20,gy:S(b)*34,mira:[S(b)*18,0],ap:1.35,ceja:1,ala:S(u*24)*2.2,cx:S(b/2)*14,zoom:.03}}},
+  volar:{dura:6,vib:[120,190],hace:u=>({gr:S(u*1.7)*.12,su:14+S(u*TAU*2.6)*12,gy:S(u*1.7)*26,gp:-10,mira:[S(u*1.7)*20,-8],ap:1.5,ceja:.9,ala:S(u*TAU*5.2)*4.2,cx:S(u*1.7)*42,cy:46+S(u*TAU*.55)*34+S(u*TAU*2.6)*7,zoom:.11})},
+  correr:{dura:6,vib:[85,165],hace:u=>{const b=u*TAU*3;return{gr:S(b/2)*.07,su:Math.abs(S(b/2))*22,gy:S(b/2)*12,gp:8,mira:[S(u*2.1)*12,3],ap:1.55,ceja:.2,ala:S(b)*1.6,cx:S(b/2)*13,cy:Math.abs(S(b/2))*30,zoom:.06}}},
+  caminar:{dura:6,vib:[130,555],hace:u=>{const b=u*TAU*.9;return{gr:S(b)*.10,su:Math.abs(S(b))*12,gy:S(b)*18,mira:[S(u*1.3)*22,2],ap:1.15,ceja:.3,ala:S(b)*.8,cx:S(b)*24,cy:Math.abs(S(b))*16,zoom:.05}}},
+  reir:{dura:4,vib:[75,150],hace:u=>{const b=u*TAU*4.4,r=.55+.45*S(u*TAU*.6);return{gr:S(u*2.4)*.09,su:(8+S(b)*11)*r+4,gp:-9,mira:[0,-4],ap:.5,ceja:1,pico:.35+.55*Math.max(0,S(b)),ala:S(b)*1.2,cy:S(b)*4,zoom:.02}}},
+  llorar:{dura:6,vib:[330,820],hace:u=>{const s=Math.max(0,S(u*TAU*1.22));return{gr:-.10+S(u*1.1)*.03,su:s*10-6,gp:12-s*8,gy:-8,mira:[-4,14],ap:.62,ceja:-.6,pico:s*.3,ala:s*1.1,llora:true,zoom:.03}}}
+};
+let acto=null,ultGota=0;
+function mover(tipo,seg){const n=String(tipo||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();if(!ACTOS[n])return false;acto={tipo:n,t:0,dura:seg||ACTOS[n].dura};est.ultimo=performance.now();ultVib=0;return true}
+const bailar=s=>mover('bailar',s);
 function vibrar(ms){
-  if(!est.vib||!navigator.vibrate)return;
-  if(est.baile>0){if(ms-ultVib>260){navigator.vibrate([0,110,150,190,225][est.vib]);ultVib=ms}return}
-  if(est.modo==='habla'&&voz>(est.vib>2?.16:.28)&&ms-ultVib>CADA[est.vib]){navigator.vibrate(Math.round(PULSO[est.vib]*(est.vib>3?1:.75+voz*.5)));ultVib=ms}
+  if(!acto||!est.vib||!navigator.vibrate)return;
+  const[d,cada]=ACTOS[acto.tipo].vib;if(ms-ultVib>cada){navigator.vibrate(Math.round(d*[0,.35,.55,.8,1][est.vib]));ultVib=ms}
 }
-function bailar(seg=5){est.baile=seg;est.ultimo=performance.now()}
+function llorar(){
+  const ms=performance.now();if(ms-ultGota<230)return;ultGota=ms;
+  for(const[x,y]of[[545,738],[1022,748]]){if(Math.random()<.2)continue;const g=document.createElement('i'),k=enc.k,l=k*(34+Math.random()*18);
+    g.style.cssText=`left:${enc.ox+(x+(Math.random()-.5)*70)*k-l/2}px;top:${enc.oy+y*k}px;width:${l}px;height:${l}px`;$('lagrimas').append(g);
+    g.animate([{transform:'translateY(0) rotate(45deg) scale(.2)',opacity:0},{transform:`translateY(${k*12}px) rotate(45deg) scale(1)`,opacity:.95,offset:.3},{transform:`translateY(${k*430}px) rotate(45deg) scale(1)`,opacity:.85,offset:.92},{transform:`translateY(${k*460}px) rotate(45deg) scale(.6)`,opacity:0}],{duration:1300,easing:'cubic-bezier(.5,0,.9,.6)'}).onfinish=()=>g.remove()}
+}
 
 /* ---------- De dónde sale el movimiento del pico ---------- */
 const au={an:null,td:null};let prueba=null;
@@ -354,7 +376,8 @@ async function hablar(){
         ver_agenda:()=>textoAgenda(),
         borrar_de_agenda:({numero})=>{const a=ordenada(),x=a[numero-1];if(!x)return 'Error: no existe ese número.';borra(x.id);return 'Borrado: '+x.texto},
         ver_pronostico:({lugar,dias}={})=>pronostico(lugar,dias),
-        bailar:()=>{bailar(6)}
+        moverse:({accion}={})=>{mover(accion)},
+        bailar:()=>{bailar()}
       },
       onConnect:()=>{modo('escucha');boton(true)},
       onDisconnect:()=>fin(),
@@ -391,7 +414,7 @@ function pinta(){const l=$('lista');l.innerHTML='';const a=ordenada();if(!a.leng
   for(const x of a){const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');s.textContent=x.texto;if(x.t==='r'){const e=document.createElement('em');e.textContent=fechaLinda(x.fecha)+(x.avisado?' · avisado':'');s.prepend(e)}b.textContent='Borrar';b.onclick=()=>borra(x.id);li.append(s,b);l.append(li)}}
 function revisaAvisos(){
   if(est.modo==='habla'||arrancando)return;const x=agenda.find(x=>x.t==='r'&&!x.avisado&&x.fecha<=Date.now());if(!x)return;
-  x.avisado=true;persiste();pinta();est.susto=performance.now()+2600;chistido();if(est.vib&&navigator.vibrate)navigator.vibrate([200,120,200,120,400]);
+  x.avisado=true;persiste();pinta();est.susto=performance.now()+2600;chistido();
   const tarde=Date.now()-x.fecha>6e5?' Era para '+fechaLinda(x.fecha)+'.':'';
   if(est.conv?.sendUserMessage)est.conv.sendUserMessage('(Aviso automático del celular: es la hora de este recordatorio, decíselo a Ariel ahora: '+x.texto+')');
   else setTimeout(()=>hablaLocal('Ariel, te recuerdo: '+x.texto+'.'+tarde),900);
@@ -418,16 +441,16 @@ document.querySelectorAll('[data-cierra]').forEach(b=>b.onclick=()=>b.closest('d
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
 $('aGuardar').onclick=()=>{const t=$('aTexto').value.trim(),f=$('aFecha').value;if(!t)return $('aTexto').focus();agrega(f?{t:'r',texto:t,fecha:new Date(f).getTime()}:{t:'n',texto:t,creado:Date.now()});$('aTexto').value='';$('aFecha').value=''};
 function pintaVib(){for(const b of $('sVib').children)b.setAttribute('aria-pressed',+b.dataset.v===est.vib)}
-$('sVib').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;est.vib=+v;guarda('vib2',est.vib);pintaVib();if(est.vib&&navigator.vibrate)navigator.vibrate(est.vib>3?900:[PULSO[est.vib],60,PULSO[est.vib],60,PULSO[est.vib]])};
+$('sVib').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;est.vib=+v;guarda('vib2',est.vib);pintaVib();if(est.vib&&navigator.vibrate)navigator.vibrate([1,2,3].map(()=>[Math.round(190*[0,.35,.55,.8,1][est.vib]),70]).flat())};
 $('bGuardaCod').onclick=()=>{const v=($('cod').value.match(/agent_[a-z0-9]+/i)||[''])[0];agente=v;guarda('agente',v);$('dAjustes').close();decir(v?'Listo. Ya podés hablar conmigo.':'Sin código no puedo conversar.')};
 $('bProbar').onclick=()=>{$('dAjustes').close();hablaLocal('Hola, Ariel. Soy Uru, la lechucita vizcachera de tu escritorio. Así muevo los ojos y el pico cuando te hablo.')};
-$('bBailar').onclick=()=>{$('dAjustes').close();bailar()};
+$('sMov').onclick=e=>{const m=e.target.dataset.m;if(m){$('dAjustes').close();mover(m)}};
 
 // Dedos: mirar, hablar, menú y calibración
 const ded=new Map;let ini=null,largo=0;
 const cara=(x,y)=>[(x-enc.ox)/enc.k,(y-enc.oy)/enc.k];
 cv.addEventListener('pointerdown',e=>{ded.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId)}catch{}ini={x:e.clientX,y:e.clientY,cx:cal.x,cy:cal.y,esc:cal.esc,d:dist(),mov:false};mirar(e);
-  clearTimeout(largo);if(est.molde&&!est.calibra)largo=setTimeout(()=>{if(ini&&!ini.mov){ini=null;if(navigator.vibrate)navigator.vibrate(30);$('dMolde').showModal()}},900)});
+  clearTimeout(largo);if(est.molde&&!est.calibra)largo=setTimeout(()=>{if(ini&&!ini.mov){ini=null;$('dMolde').showModal()}},900)});
 const dist=()=>{const a=[...ded.values()];return a.length>1?Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]):0};
 function mirar(e){const[x,y]=cara(e.clientX,e.clientY);est.miraMeta=[Math.max(-34,Math.min(34,(x-787)/14)),Math.max(-20,Math.min(24,(y-690)/18))];est.toque=performance.now();est.ultimo=est.toque}
 cv.addEventListener('pointermove',e=>{if(ded.has(e.pointerId))ded.set(e.pointerId,[e.clientX,e.clientY]);mirar(e);if(!ini)return;const dx=e.clientX-ini.x,dy=e.clientY-ini.y;if(Math.hypot(dx,dy)>14)ini.mov=true;
@@ -445,7 +468,7 @@ cv.addEventListener('pointerup',suelta);cv.addEventListener('pointercancel',suel
   const paso=t=>{if(!window.__pausa)anima(t);requestAnimationFrame(paso)};requestAnimationFrame(paso);
   setTimeout(revisaAvisos,1500);despierta();
 })();
-window.URU={est,cal,anima,bailar,modo,agrega,textoAgenda,pronostico,encuadre,get enc(){return enc},fuerza(o){Object.assign(est,o)},voz:v=>{voz=v}};
+window.URU={est,cal,anima,bailar,mover,modo,agrega,textoAgenda,pronostico,encuadre,get enc(){return enc},fuerza(o){Object.assign(est,o)},voz:v=>{voz=v}};
 </script>
 </body>
 </html>
